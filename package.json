@@ -1,0 +1,13 @@
+{
+  "name": "local-to-cloud-k8s-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Production-style local-to-cloud Kubernetes platform portfolio project",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
