@@ -6,7 +6,9 @@ The API is a demonstration workload. Its task data is held in memory and resets 
 
 ## Current milestone
 
-**Milestone 0: service and container baseline.** The repository includes a small Node.js API, request logging, health endpoints, input validation, tests using Node's built-in test runner, a non-root image, and a restrictive local Compose service definition. Docker Desktop is installed on the development Mac, but its engine was not available during the first check; see [`docs/engineering-log.md`](docs/engineering-log.md).
+**Milestone 0: service and container baseline.** The Node.js API, unit tests, container image, and local Compose service are built. Five tests pass, and the container has been started locally. Liveness/readiness and task create/list calls have been verified. The container runs as the non-root `node` user with a read-only root filesystem and all capabilities dropped. See [`docs/engineering-log.md`](docs/engineering-log.md) for the Docker access issue and resolution.
+
+**Milestone 1: local Kubernetes deployment.** A `kind` cluster is running locally. The API is deployed in a restricted namespace with one replica, resource requests/limits, and startup, liveness, and readiness probes. The Deployment reached 1/1 Ready, and task create/list calls succeeded through the Kubernetes Service.
 
 ## Run locally
 
@@ -35,6 +37,22 @@ docker compose up --build
 ```
 
 Stop it with `Ctrl-C`, then run `docker compose down`.
+
+## Local Kubernetes
+
+The local cluster uses `kind`, which runs Kubernetes nodes as Docker containers. Build the image first, then load that image into the cluster because the local image is not in a remote registry.
+
+```sh
+kind create cluster --name portfolio-local
+kind load docker-image local-to-cloud-platform-api:dev --name portfolio-local
+kubectl apply -k k8s/base
+kubectl -n platform-demo rollout status deployment/platform-api
+kubectl -n platform-demo port-forward service/platform-api 18080:80
+```
+
+In another terminal, call `http://127.0.0.1:18080/health/ready`. Port 18080 avoids colliding with the Compose service on port 8080. The Deployment starts with one replica because the demo task store is process-local. Do not increase replicas until the application state model is changed; otherwise requests routed to different pods can observe different task lists.
+
+Remove only the project namespace with `kubectl delete namespace platform-demo`. Remove the local cluster with `kind delete cluster --name portfolio-local` when you are done with this local environment.
 
 ## API
 

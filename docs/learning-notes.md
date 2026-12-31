@@ -46,3 +46,37 @@ Tasks are held in process memory for this first milestone. A restart loses them.
 - Cost estimate and resource assumptions for the AWS design.
 
 Never turn a target into a result. Record the tool, environment, test conditions, and date with every measured number.
+
+## Concepts introduced in the local Kubernetes stage
+
+### Cluster and node
+
+A Kubernetes cluster is the control plane plus worker nodes that schedule and run workloads. `kind` provides a local cluster by running node containers in Docker. This gives us Kubernetes behavior without creating cloud infrastructure.
+
+### Deployment and desired state
+
+A Deployment declares the desired number and shape of application pods. Kubernetes continuously compares the desired state with the current state and replaces failed pods. The one-replica setting is intentional because this demo stores tasks in process memory.
+
+### Service and stable networking
+
+A Service provides a stable in-cluster name and virtual IP for matching pods. The API container listens on port 8080; the Service exposes port 80 and forwards to the named container port. `kubectl port-forward` makes that Service reachable from the development Mac for local verification.
+
+### Probes
+
+The startup probe gives the process time to initialize before other checks take over. The liveness probe answers whether the process should be restarted. The readiness probe answers whether it should receive traffic. These checks have separate failure effects and should reflect real app behavior.
+
+### Resource requests and limits
+
+Requests tell the scheduler what capacity to reserve for a container. Limits cap its resource consumption. Values in this project are initial local settings, not measured production sizing; later load tests should inform adjustments.
+
+### Pod security controls
+
+The pod does not receive a service-account token, runs as a non-root UID, uses the runtime's default seccomp profile, disallows privilege escalation, has a read-only root filesystem, and drops Linux capabilities. The namespace asks Kubernetes Pod Security Admission to enforce the restricted standard so policy violations are surfaced at deployment time.
+
+### Local image loading
+
+The image built by Docker exists in the local Docker image store. A kind node has its own image store, so `kind load docker-image` copies the image into the cluster. `IfNotPresent` tells Kubernetes to use that loaded image instead of trying to pull it from a registry.
+
+### Observed local deployment
+
+We created the `portfolio-local` cluster with kind v0.33.0; kind selected node image `kindest/node:v1.37.0`. The `platform-api` Deployment reached one Ready pod. Through a temporary Service port-forward on local port 18080, the readiness endpoint returned `ready`, and a task created through the Service was returned by a subsequent list request. The pod reports UID/GID 1000 (`node`). These are verification results from this local environment, not a cloud production benchmark.
