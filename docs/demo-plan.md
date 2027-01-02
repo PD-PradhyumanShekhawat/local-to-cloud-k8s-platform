@@ -9,9 +9,10 @@ The final video should show the system working and explain the engineering choic
 3. Demonstrate the API and its health endpoints.
 4. Show the container build, non-root runtime, and security restrictions.
 5. Demonstrate local Kubernetes deployment, probes, rollout, and failure recovery.
-6. Show CI checks, observability dashboards, and controlled failure drills.
-7. Present measured results with environment and test conditions.
-8. Explain cost assumptions and the boundary between local validation and any AWS deployment.
+6. Show GitHub Actions running the unit tests and hardened-container smoke check.
+7. Show observability dashboards and controlled failure drills.
+8. Present measured results with environment and test conditions.
+9. Explain cost assumptions and the boundary between local validation and any AWS deployment.
 
 ## Evidence capture checklist
 

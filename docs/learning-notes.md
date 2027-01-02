@@ -1,6 +1,6 @@
 # Learning Notes: Local-to-Cloud Kubernetes Platform
 
-This document is the revision guide for the project. It will grow as each milestone introduces new concepts. Each entry should explain what the concept is, why this project uses it, how it is implemented, and what evidence shows it works.
+This document is the project revision guide. Each milestone adds concepts with an explanation of why they are used, how they are implemented, and what evidence verifies them.
 
 ## Project goal
 
@@ -10,7 +10,7 @@ Build a small service and a repeatable platform path around it: local process, c
 
 ### HTTP service and API contract
 
-The Node.js service uses the built-in HTTP server and exposes a small set of routes. The method and path define the operation; the status code and JSON body tell a client what happened. A stable API contract lets us test the service independently from Docker and Kubernetes.
+The Node.js service uses the built-in HTTP server and exposes a small set of routes. The method and path define the operation; the status code and JSON body tell a client what happened. A stable API contract allows the service to be tested independently from Docker and Kubernetes.
 
 ### Liveness and readiness
 
@@ -30,11 +30,11 @@ A container image packages the application and runtime filesystem needed to run 
 
 ### Least privilege in the container
 
-The final image runs as a non-root user. Compose also drops Linux capabilities, enables a read-only root filesystem, and prevents gaining extra privileges. These controls reduce what an exploited process can do. We will verify which controls are compatible with the application when the container can run.
+The final image runs as a non-root user. Compose also drops Linux capabilities, enables a read-only root filesystem, and prevents gaining extra privileges. These controls reduce the potential impact of a compromised process. The container has been verified with these settings.
 
 ### Stateless demo workload
 
-Tasks are held in process memory for this first milestone. A restart loses them. This is intentional: it keeps focus on the platform baseline. It also gives us a concrete learning point later about replica behavior, persistent state, and when to use a managed database.
+Tasks are held in process memory for this first milestone. A restart loses them. This keeps focus on the platform baseline and provides a concrete way to study replica behavior, persistent state, and when to use a managed database.
 
 ## Evidence to collect later
 
@@ -51,7 +51,7 @@ Never turn a target into a result. Record the tool, environment, test conditions
 
 ### Cluster and node
 
-A Kubernetes cluster is the control plane plus worker nodes that schedule and run workloads. `kind` provides a local cluster by running node containers in Docker. This gives us Kubernetes behavior without creating cloud infrastructure.
+A Kubernetes cluster is the control plane plus worker nodes that schedule and run workloads. `kind` provides a local cluster by running node containers in Docker. This makes it possible to exercise Kubernetes behavior without creating cloud infrastructure.
 
 ### Deployment and desired state
 
@@ -79,4 +79,22 @@ The image built by Docker exists in the local Docker image store. A kind node ha
 
 ### Observed local deployment
 
-We created the `portfolio-local` cluster with kind v0.33.0; kind selected node image `kindest/node:v1.37.0`. The `platform-api` Deployment reached one Ready pod. Through a temporary Service port-forward on local port 18080, the readiness endpoint returned `ready`, and a task created through the Service was returned by a subsequent list request. The pod reports UID/GID 1000 (`node`). These are verification results from this local environment, not a cloud production benchmark.
+The `portfolio-local` cluster runs kind v0.33.0 with node image `kindest/node:v1.37.0`. The `platform-api` Deployment reached one Ready pod. Through a temporary Service port-forward on local port 18080, the readiness endpoint returned `ready`, and a task created through the Service was returned by a subsequent list request. The pod reports UID/GID 1000 (`node`). These are verification results from this local environment, not a cloud production benchmark.
+
+## Concepts introduced in the continuous integration stage
+
+### Continuous integration
+
+Continuous integration (CI) runs a defined set of checks when code is pushed or a pull request is opened. This project runs the Node.js test suite, builds the container image, starts the image with the same restrictive runtime settings used locally, and checks the readiness endpoint. A passing local test alone does not prove that a clean CI runner can reproduce the result.
+
+### Workflow permissions
+
+The workflow grants the `GITHUB_TOKEN` read access to repository contents only. The workflow does not publish an image or modify repository contents, so write permissions are unnecessary. Restricting token permissions reduces the impact of a compromised workflow step.
+
+### Container smoke test
+
+A smoke test starts the built image and makes a real HTTP request to it. The container runs with a read-only root filesystem, all Linux capabilities dropped, and privilege escalation disabled. The workflow cleans up the container even when the readiness check fails, so a failed job does not leave a process behind on the runner.
+
+### CI evidence
+
+The GitHub Actions run records the commit, test output, container build result, and readiness check result. The workflow was also exercised locally: all five tests passed, the image built, and the hardened container returned `{"status":"ready"}`. These checks establish a repeatable baseline; they do not replace Kubernetes deployment checks, vulnerability scanning, or load testing planned for later milestones.

@@ -1,6 +1,6 @@
 # Local-to-Cloud Kubernetes Platform
 
-A production-style platform engineering portfolio project. We will develop and verify a small API locally, package it as a hardened container, run it on local Kubernetes, and then extend the platform toward AWS EKS after reviewing the cloud design and cost.
+A production-style platform engineering project that builds and verifies a small API locally, packages it as a hardened container, runs it on local Kubernetes, and extends the platform toward AWS EKS after the cloud design and cost are reviewed.
 
 The API is a demonstration workload. Its task data is held in memory and resets when the process restarts; it is not a durable task-management service. The portfolio focus is the delivery and operation of the workload.
 
@@ -9,6 +9,8 @@ The API is a demonstration workload. Its task data is held in memory and resets 
 **Milestone 0: service and container baseline.** The Node.js API, unit tests, container image, and local Compose service are built. Five tests pass, and the container has been started locally. Liveness/readiness and task create/list calls have been verified. The container runs as the non-root `node` user with a read-only root filesystem and all capabilities dropped. See [`docs/engineering-log.md`](docs/engineering-log.md) for the Docker access issue and resolution.
 
 **Milestone 1: local Kubernetes deployment.** A `kind` cluster is running locally. The API is deployed in a restricted namespace with one replica, resource requests/limits, and startup, liveness, and readiness probes. The Deployment reached 1/1 Ready, and task create/list calls succeeded through the Kubernetes Service.
+
+**Milestone 2: continuous integration.** GitHub Actions runs the unit tests, builds the container image, and checks the readiness endpoint with a read-only, non-root, capability-restricted container on pushes and pull requests to `master`.
 
 ## Run locally
 
@@ -67,7 +69,7 @@ Remove only the project namespace with `kubectl delete namespace platform-demo`.
 
 1. Establish and verify the service and local container baseline.
 2. Build a local Kubernetes cluster and deploy the service with explicit probes, resource requests/limits, and a restricted security context.
-3. Add CI checks and image supply-chain controls.
+3. Run automated tests and a hardened-container smoke check in GitHub Actions; add image supply-chain controls.
 4. Add metrics, dashboards, and failure drills; record measured results.
 5. Add policy-as-code checks and document security decisions.
 6. Design the AWS EKS stage, estimate ongoing cost, and wait for explicit approval before creating billable resources.
@@ -77,3 +79,4 @@ Remove only the project namespace with `kubectl delete namespace platform-demo`.
 - [`docs/learning-notes.md`](docs/learning-notes.md): concepts and explanations for revision.
 - [`docs/engineering-log.md`](docs/engineering-log.md): material DevOps/cloud issues, evidence, options, resolution, and verification.
 - [`docs/demo-plan.md`](docs/demo-plan.md): planned final video walkthrough and evidence to capture.
+- [CI workflow](.github/workflows/ci.yaml): automated test, image build, and hardened-container smoke check.
