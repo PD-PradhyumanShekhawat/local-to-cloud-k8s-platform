@@ -41,6 +41,13 @@ jobs:
             --publish 127.0.0.1:18080:8080 \
             local-to-cloud-platform-api:ci
 
+      - name: Verify container security settings
+        run: |
+          test "$(docker inspect --format '{{.Config.User}}' platform-api-smoke)" = node
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' platform-api-smoke)" = true
+          docker inspect --format '{{json .HostConfig.CapDrop}}' platform-api-smoke | grep -q '"ALL"'
+          docker inspect --format '{{json .HostConfig.SecurityOpt}}' platform-api-smoke | grep -q 'no-new-privileges:true'
+
       - name: Check readiness endpoint
         run: |
           for attempt in $(seq 1 30); do

@@ -93,8 +93,8 @@ The workflow grants the `GITHUB_TOKEN` read access to repository contents only. 
 
 ### Container smoke test
 
-A smoke test starts the built image and makes a real HTTP request to it. The container runs with a read-only root filesystem, all Linux capabilities dropped, and privilege escalation disabled. The workflow cleans up the container even when the readiness check fails, so a failed job does not leave a process behind on the runner.
+A smoke test starts the built image and makes a real HTTP request to it. The workflow checks that the process uses the `node` account, the root filesystem is read-only, all Linux capabilities are dropped, and privilege escalation is disabled. It then checks the readiness endpoint. The workflow cleans up the container even when a check fails, so a failed job does not leave a process behind on the runner.
 
 ### CI evidence
 
-The GitHub Actions run records the commit, test output, container build result, and readiness check result. The workflow was also exercised locally: all five tests passed, the image built, and the hardened container returned `{"status":"ready"}`. These checks establish a repeatable baseline; they do not replace Kubernetes deployment checks, vulnerability scanning, or load testing planned for later milestones.
+The GitHub Actions run records the commit, test output, container build result, security-setting assertions, and readiness check result. The initial workflow run passed all checks. The workflow was also exercised locally: all five tests passed, the image built, and the hardened container returned `{"status":"ready"}`. These checks establish a repeatable baseline; they do not replace Kubernetes deployment checks, vulnerability scanning, or load testing planned for later milestones.
